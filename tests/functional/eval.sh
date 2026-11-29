@@ -73,6 +73,13 @@ ln -sfn ../xyzzy "$TEST_ROOT/foo/bar"
 printf 123 > "$TEST_ROOT/xyzzy/default.nix"
 [[ $(nix eval --impure --expr "import $TEST_ROOT/foo/bar") = 123 ]]
 
+# Check that an error in a file reached through a symlinked directory reports its real line.
+mkdir -p "$TEST_ROOT/pos-real"
+ln -sfn pos-real "$TEST_ROOT/pos-link"
+printf 'let\n  x = 1;\nin\nthrow "boom"\n' > "$TEST_ROOT/pos-real/t.nix"
+expectStderr 1 nix eval --file "$TEST_ROOT/pos-real/t.nix" | grepQuiet "pos-real/t.nix:4:1"
+expectStderr 1 nix eval --file "$TEST_ROOT/pos-link/t.nix" | grepQuiet "pos-link/t.nix:4:1"
+
 # Test --arg-from-file.
 [[ "$(nix eval --raw --arg-from-file foo "${config_nix}" --expr '{ foo }: { inherit foo; }' foo)" = "$(cat "${config_nix}")" ]]
 
