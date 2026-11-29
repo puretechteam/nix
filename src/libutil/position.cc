@@ -46,7 +46,9 @@ std::optional<std::string> Pos::getSource() const
             },
             [](const SourcePath & path) -> std::optional<std::string> {
                 try {
-                    return path.readFile();
+                    // Read it the way the parser did (`parseExprFromFile`), or a path with
+                    // a symlinked directory in it fails to read and every position is on line 1.
+                    return path.resolveSymlinks().readFile();
                 } catch (...) { // FIXME: make readFile() not throw?
                     return std::nullopt;
                 }
